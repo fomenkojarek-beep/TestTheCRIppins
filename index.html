@@ -1,1 +1,91 @@
-
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RANK UP | Тестирование</title>
+<style>
+:root{--bg:#050914;--panel:#0b1730;--panel2:#0e2142;--blue:#168bff;--cyan:#49d5ff;--white:#f4f8ff;--muted:#91a7c7;--line:rgba(112,177,255,.2)}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#123b70 0%,#08162c 38%,var(--bg) 75%);font-family:Inter,Segoe UI,Arial,sans-serif;color:var(--white);display:grid;place-items:center;padding:24px}
+.shell{width:min(760px,100%);background:linear-gradient(145deg,rgba(15,35,69,.97),rgba(5,13,28,.98));border:1px solid var(--line);border-radius:26px;box-shadow:0 25px 90px #0009;overflow:hidden}
+.top{display:flex;justify-content:space-between;align-items:center;padding:22px 28px;border-bottom:1px solid var(--line)}
+.brand{font-weight:900;letter-spacing:3px}.brand span{color:var(--cyan)}.tag{font-size:11px;color:var(--cyan);border:1px solid #2a83bf88;padding:7px 10px;border-radius:20px;letter-spacing:1px}
+.content{padding:clamp(25px,6vw,52px)}.eyebrow{color:var(--cyan);font-size:12px;letter-spacing:2px;text-transform:uppercase;font-weight:800}
+h1{font-size:clamp(30px,6vw,48px);line-height:1.08;margin:14px 0}.lead{color:var(--muted);line-height:1.7;max-width:560px}
+button,.btn{border:0;cursor:pointer;color:white;font-weight:800;border-radius:12px;padding:15px 20px;background:linear-gradient(100deg,#0878e8,#25b9ed);box-shadow:0 8px 25px #0878e844;transition:.2s}
+button:hover{transform:translateY(-2px);filter:brightness(1.12)}button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.secondary{background:#12294a;border:1px solid var(--line);box-shadow:none}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+label{display:block;color:#c5d8f3;font-size:13px;font-weight:700;margin:18px 0 8px}
+input,select{width:100%;padding:15px 16px;border-radius:11px;background:#071326;border:1px solid #28466e;color:white;font-size:16px;outline:none}
+input:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #49d5ff1c}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}
+.choice{padding:17px;text-align:left;background:#0b1c36;border:1px solid #24466f;box-shadow:none}.choice.selected{border-color:var(--cyan);background:#10345a;box-shadow:0 0 0 2px #49d5ff22}.choice small{display:block;color:var(--muted);font-weight:500;margin-top:5px}
+.progress{height:5px;background:#142b49}.bar{height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--cyan));transition:.3s}
+.stephead{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-bottom:20px}
+.option{display:flex;align-items:center;gap:12px;width:100%;margin:10px 0;padding:16px;text-align:left;background:#0a1a31;border:1px solid var(--line);box-shadow:none}.option.selected{border-color:var(--cyan);background:#10345a}.dot{width:17px;height:17px;border:2px solid #6c91ba;border-radius:50%;flex:none}.option.selected .dot{border:5px solid var(--cyan)}
+.hidden{display:none!important}.logrow{padding:15px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr auto;gap:8px}.logrow small{color:var(--muted)}.status{color:var(--cyan);font-size:12px;font-weight:800}.notice{padding:13px 15px;border:1px solid #2d6790;background:#0b2944;border-radius:10px;color:#b9d8f4;font-size:13px;line-height:1.5;margin-top:20px}
+footer{padding:0 28px 22px;color:#607b9f;font-size:11px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+a{color:var(--cyan);text-decoration:none;cursor:pointer}a:hover{text-decoration:underline}
+@media(max-width:520px){.grid{grid-template-columns:1fr}.top{padding:18px}.content{padding:25px 20px}.logrow{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="shell">
+  <div class="top"><div class="brand">RANK<span>UP</span> <span style="color:#7894b9">/ RPM</span></div><div class="tag">PROMOTION SYSTEM</div></div>
+  <div class="progress"><div class="bar" id="bar"></div></div>
+  <section class="content" id="welcome">
+    <div class="eyebrow">Система проверки кандидатов</div>
+    <h1>Ты готов к<br><span style="color:var(--cyan)">повышению?</span></h1>
+    <p class="lead">Пройди короткий опрос, выбери желаемый ранг и подтверди знание правил фракции. Твой прогресс будет записан в журнал этого браузера.</p>
+    <div class="actions"><button onclick="show('identity',1)">Начать опрос</button><button class="secondary" onclick="showLogs()">Открыть логи</button></div>
+  </section>
+  <section class="content hidden" id="identity">
+    <div class="stephead"><span>ШАГ 01 / ДАННЫЕ КАНДИДАТА</span><span>1 из 2</span></div>
+    <div class="eyebrow">Представься</div><h1 style="font-size:34px">Кто проходит проверку?</h1>
+    <label for="nick">Твой игровой никнейм</label><input id="nick" maxlength="24" placeholder="Например: Manuel_White" autocomplete="off">
+    <label for="rank">На какой ранг подаёшь заявку?</label>
+    <select id="rank"><option value="">Выбери ранг</option><option>Форвард</option><option>Центровой</option><option>Тренер</option><option>Диллер</option><option>Громила</option><option>Хоуми</option></select>
+    <div class="actions"><button onclick="toQuiz()">Дальше</button><button class="secondary" onclick="show('welcome',0)">Назад</button></div>
+    <div class="notice">Указывай игровой никнейм без пароля и других личных данных.</div>
+  </section>
+  <section class="content hidden" id="quiz">
+    <div class="stephead"><span>ШАГ 02 / ПРОВЕРКА ЗНАНИЙ</span><span>2 из 2</span></div>
+    <div class="eyebrow">Вопрос фракции</div><h1 style="font-size:32px">Можно ли использовать огнестрельное оружие на 1–3 ранге?</h1>
+    <p class="lead">Выбери вариант согласно правилам RP-фракции на сервере.</p>
+    <div id="answers">
+      <button class="option" onclick="pick(this,'Да')"><span class="dot"></span>Да</button>
+      <button class="option" onclick="pick(this,'Нет')"><span class="dot"></span>Нет</button>
+      <button class="option" onclick="pick(this,'Не знаю')"><span class="dot"></span>Не знаю</button>
+      <button class="option" onclick="pick(this,'Никвик пупс')"><span class="dot"></span>Никвик пупс</button>
+    </div>
+    <div class="actions"><button id="submit" onclick="finish()" disabled>Отправить ответы</button><button class="secondary" onclick="show('identity',1)">Назад</button></div>
+    <div class="notice">Вопрос относится только к внутриигровым правилам сервера. Проверяй актуальный регламент фракции.</div>
+  </section>
+  <section class="content hidden" id="done">
+    <div class="eyebrow">Проверка завершена</div><h1 style="font-size:36px">Ответы записаны.</h1>
+    <p class="lead" id="summary"></p>
+    <div class="actions"><button onclick="showLogs()">Посмотреть логи</button><button class="secondary" onclick="resetForm()">Новый опрос</button></div>
+  </section>
+  <section class="content hidden" id="logs">
+    <div class="eyebrow">Журнал кандидатов</div><h1 style="font-size:36px">Логи опросов</h1>
+    <p class="lead">Записи, сохранённые в этом браузере на этом устройстве.</p>
+    <div id="loglist"></div>
+    <div class="actions"><button class="secondary" onclick="show('welcome',0)">На главную</button><button class="secondary" onclick="exportLogs()">Экспорт JSON</button><button class="secondary" onclick="clearLogs()">Очистить логи</button></div>
+    <div class="notice">Важно: это локальная демоверсия. Записи не отправляются администратору и не синхронизируются между устройствами. Для общих логов нужен сервер и база данных.</div>
+  </section>
+  <footer><span>RANKUP • RP PROMOTION</span><span>Демо-интерфейс</span></footer>
+</main>
+<script>
+let answer='';
+const pages=['welcome','identity','quiz','done','logs'];
+function show(id,step){pages.forEach(p=>document.getElementById(p).classList.toggle('hidden',p!==id));document.getElementById('bar').style.width=({welcome:0,identity:35,quiz:75,done:100,logs:0}[id])+'%';}
+function toQuiz(){const n=document.getElementById('nick').value.trim(),r=document.getElementById('rank').value;if(!n){alert('Введи игровой никнейм.');return}if(!r){alert('Выбери ранг.');return}answer='';document.querySelectorAll('.option').forEach(x=>x.classList.remove('selected'));document.getElementById('submit').disabled=true;show('quiz',2)}
+function pick(el,value){answer=value;document.querySelectorAll('.option').forEach(x=>x.classList.remove('selected'));el.classList.add('selected');document.getElementById('submit').disabled=false}
+function finish(){if(!answer)return;const entry={nickname:document.getElementById('nick').value.trim(),rank:document.getElementById('rank').value,answer:answer,progress:'Опрос завершён',date:new Date().toLocaleString('ru-RU')};const logs=JSON.parse(localStorage.getItem('rankup_logs')||'[]');logs.unshift(entry);localStorage.setItem('rankup_logs',JSON.stringify(logs));document.getElementById('summary').textContent=`Кандидат: ${entry.nickname}. Заявка на ранг: ${entry.rank}. Ответ: «${entry.answer}». Запись добавлена в локальный журнал.`;show('done',3)}
+function showLogs(){const logs=JSON.parse(localStorage.getItem('rankup_logs')||'[]'),list=document.getElementById('loglist');list.innerHTML='';if(!logs.length){list.innerHTML='<p class="lead">Пока нет сохранённых прохождений.</p>'}else logs.forEach((x,i)=>{const d=document.createElement('div');d.className='logrow';const left=document.createElement('div'),right=document.createElement('div'),b=document.createElement('b'),sm=document.createElement('small'),st=document.createElement('div');b.textContent=x.nickname+' → '+x.rank;sm.textContent=x.date+' • Ответ: '+x.answer;left.append(b,document.createElement('br'),sm);st.className='status';st.textContent=x.progress;right.append(st);d.append(left,right);list.append(d)});show('logs',0)}
+function resetForm(){document.getElementById('nick').value='';document.getElementById('rank').value='';answer='';show('welcome',0)}
+function exportLogs(){const data=localStorage.getItem('rankup_logs')||'[]',blob=new Blob([data],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='rankup-logs.json';a.click();URL.revokeObjectURL(url)}
+function clearLogs(){if(confirm('Точно удалить все логи на этом устройстве?')){localStorage.removeItem('rankup_logs');showLogs()}}
+</script>
+</body>
+</html>
