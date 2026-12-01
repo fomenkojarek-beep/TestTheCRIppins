@@ -27,6 +27,12 @@ input:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #49d5ff1c
 footer{padding:0 28px 22px;color:#607b9f;font-size:11px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 a{color:var(--cyan);text-decoration:none;cursor:pointer}a:hover{text-decoration:underline}
 @media(max-width:520px){.grid{grid-template-columns:1fr}.top{padding:18px}.content{padding:25px 20px}.logrow{grid-template-columns:1fr}}
+
+.option.correct{border-color:#35e69a;background:#103d37;box-shadow:0 0 0 2px #35e69a22}.option.correct .dot{border-color:#35e69a;background:#35e69a}
+.option.wrong{border-color:#ff5368;background:#451b2b;box-shadow:0 0 0 2px #ff536822}.option.wrong .dot{border-color:#ff5368;background:#ff5368}
+.option:disabled{cursor:default;opacity:1}.correct-note{border-color:#35e69a;background:#103d37;color:#b8ffe0}
+.confetti{position:fixed;top:42%;width:7px;height:11px;border-radius:2px;z-index:20;pointer-events:none;animation:confetti-fall 1.1s ease-out forwards}
+@keyframes confetti-fall{to{transform:translate(var(--dx),240px) rotate(var(--rot));opacity:0}}
 </style>
 </head>
 <body>
@@ -49,17 +55,12 @@ a{color:var(--cyan);text-decoration:none;cursor:pointer}a:hover{text-decoration:
     <div class="notice">Указывай игровой никнейм без пароля и других личных данных.</div>
   </section>
   <section class="content hidden" id="quiz">
-    <div class="stephead"><span>ШАГ 02 / ПРОВЕРКА ЗНАНИЙ</span><span>2 из 2</span></div>
-    <div class="eyebrow">Вопрос фракции</div><h1 style="font-size:32px">Можно ли использовать огнестрельное оружие на 1–3 ранге?</h1>
-    <p class="lead">Выбери вариант согласно правилам RP-фракции на сервере.</p>
-    <div id="answers">
-      <button class="option" onclick="pick(this,'Да')"><span class="dot"></span>Да</button>
-      <button class="option" onclick="pick(this,'Нет')"><span class="dot"></span>Нет</button>
-      <button class="option" onclick="pick(this,'Не знаю')"><span class="dot"></span>Не знаю</button>
-      <button class="option" onclick="pick(this,'Никвик пупс')"><span class="dot"></span>Никвик пупс</button>
-    </div>
-    <div class="actions"><button id="submit" onclick="finish()" disabled>Отправить ответы</button><button class="secondary" onclick="show('identity',1)">Назад</button></div>
-    <div class="notice">Вопрос относится только к внутриигровым правилам сервера. Проверяй актуальный регламент фракции.</div>
+    <div class="stephead"><span id="questionStep">ВОПРОС 1 / ПРОВЕРКА ЗНАНИЙ</span><span id="questionCount">1 из 3</span></div>
+    <div class="eyebrow">Вопрос фракции</div><h1 id="questionTitle" style="font-size:32px"></h1>
+    <p class="lead">Выбери один вариант ответа.</p><div id="answers"></div>
+    <div id="feedback" class="notice hidden" aria-live="polite"></div>
+    <div class="actions"><button id="checkAnswer" onclick="checkCurrentAnswer()" disabled>Проверить ответ</button><button id="nextQuestion" class="hidden" onclick="advanceQuestion()">К следующему вопросу</button><button class="secondary" onclick="show('identity',1)">Назад</button></div>
+    <div class="notice">Вопросы относятся к внутриигровому регламенту. Проверяй актуальные правила сервера.</div>
   </section>
   <section class="content hidden" id="done">
     <div class="eyebrow">Проверка завершена</div><h1 style="font-size:36px">Ответы записаны.</h1>
@@ -77,12 +78,36 @@ a{color:var(--cyan);text-decoration:none;cursor:pointer}a:hover{text-decoration:
 </main>
 <script>
 let answer='';
+let questionIndex=0;
+let answersGiven=[];
+const questions=[
+ {title:'Можно ли использовать огнестрельное оружие на 1–3 ранге?',options:['Да','Нет','Не знаю','Никвик пупс'],correct:'Нет'},
+ {title:'Если к тебе подходит грузчик и начинает звать тебя на стрелу, твои действия?',options:['А — пойду на стрелу','B — останусь'],correct:'А — пойду на стрелу'},
+ {title:'Что такое НПК?',options:['А — Наверстывание Пельменей Кати','B — Насвай Папай Какао','C — Нарушение Правил Нриминала'],correct:'C — Нарушение Правил Нриминала'}
+];
 const pages=['welcome','identity','quiz','done','logs'];
 function show(id,step){pages.forEach(p=>document.getElementById(p).classList.toggle('hidden',p!==id));document.getElementById('bar').style.width=({welcome:0,identity:35,quiz:75,done:100,logs:0}[id])+'%';}
-function toQuiz(){const n=document.getElementById('nick').value.trim(),r=document.getElementById('rank').value;if(!n){alert('Введи игровой никнейм.');return}if(!r){alert('Выбери ранг.');return}answer='';document.querySelectorAll('.option').forEach(x=>x.classList.remove('selected'));document.getElementById('submit').disabled=true;show('quiz',2)}
-function pick(el,value){answer=value;document.querySelectorAll('.option').forEach(x=>x.classList.remove('selected'));el.classList.add('selected');document.getElementById('submit').disabled=false}
-function finish(){if(!answer)return;const entry={nickname:document.getElementById('nick').value.trim(),rank:document.getElementById('rank').value,answer:answer,progress:'Опрос завершён',date:new Date().toLocaleString('ru-RU')};const logs=JSON.parse(localStorage.getItem('rankup_logs')||'[]');logs.unshift(entry);localStorage.setItem('rankup_logs',JSON.stringify(logs));document.getElementById('summary').textContent=`Кандидат: ${entry.nickname}. Заявка на ранг: ${entry.rank}. Ответ: «${entry.answer}». Запись добавлена в локальный журнал.`;show('done',3)}
-function showLogs(){const logs=JSON.parse(localStorage.getItem('rankup_logs')||'[]'),list=document.getElementById('loglist');list.innerHTML='';if(!logs.length){list.innerHTML='<p class="lead">Пока нет сохранённых прохождений.</p>'}else logs.forEach((x,i)=>{const d=document.createElement('div');d.className='logrow';const left=document.createElement('div'),right=document.createElement('div'),b=document.createElement('b'),sm=document.createElement('small'),st=document.createElement('div');b.textContent=x.nickname+' → '+x.rank;sm.textContent=x.date+' • Ответ: '+x.answer;left.append(b,document.createElement('br'),sm);st.className='status';st.textContent=x.progress;right.append(st);d.append(left,right);list.append(d)});show('logs',0)}
+function toQuiz(){const n=document.getElementById('nick').value.trim(),r=document.getElementById('rank').value;if(!n){alert('Введи игровой никнейм.');return}if(!r){alert('Выбери ранг.');return}questionIndex=0;answersGiven=[];renderQuestion();show('quiz',2)}
+function renderQuestion(){
+ answer='';const q=questions[questionIndex];
+ document.getElementById('questionTitle').textContent=q.title;
+ document.getElementById('questionCount').textContent=(questionIndex+1)+' из '+questions.length;
+ document.getElementById('questionStep').textContent='ВОПРОС '+(questionIndex+1)+' / ПРОВЕРКА ЗНАНИЙ';
+ document.getElementById('answers').innerHTML='';document.getElementById('feedback').classList.add('hidden');
+ document.querySelectorAll('#quiz .retry-button').forEach(x=>x.remove());
+ const next=document.getElementById('nextQuestion');next.classList.add('hidden');
+ const check=document.getElementById('checkAnswer');check.classList.remove('hidden');check.disabled=true;
+ q.options.forEach(value=>{const b=document.createElement('button');b.className='option';b.type='button';const dot=document.createElement('span');dot.className='dot';const label=document.createElement('span');label.textContent=value;b.append(dot,label);b.addEventListener('click',()=>pick(b,value));document.getElementById('answers').append(b)});
+}
+function pick(el,value){if(!document.getElementById('nextQuestion').classList.contains('hidden'))return;answer=value;document.querySelectorAll('.option').forEach(x=>x.classList.remove('selected'));el.classList.add('selected');document.getElementById('checkAnswer').disabled=false}
+function checkCurrentAnswer(){if(!answer)return;const q=questions[questionIndex],correct=answer===q.correct;const buttons=[...document.querySelectorAll('.option')];buttons.forEach(b=>{const value=b.querySelector('span:last-child').textContent;b.disabled=true;if(value===q.correct)b.classList.add('correct');if(value===answer&&!correct)b.classList.add('wrong')});
+ const feedback=document.getElementById('feedback');feedback.classList.remove('hidden');
+ if(correct){feedback.textContent='Верно! Отличная работа.';feedback.classList.add('correct-note');confettiBurst();answersGiven[questionIndex]={question:q.title,answer,correct:true};document.getElementById('checkAnswer').classList.add('hidden');const next=document.getElementById('nextQuestion');next.classList.remove('hidden');next.textContent=questionIndex===questions.length-1?'Завершить опрос':'Продолжить дальше'}
+ else{feedback.classList.remove('correct-note');feedback.textContent='Неверно. Твой ответ отмечен красным, правильный вариант подсвечен зелёным. Попробуй ещё раз.';answersGiven[questionIndex]={question:q.title,answer,correct:false};document.getElementById('checkAnswer').classList.add('hidden');const retry=document.createElement('button');retry.className='secondary retry-button';retry.textContent='Попробовать ещё раз';retry.onclick=()=>renderQuestion();document.querySelector('#quiz .actions').insertBefore(retry,document.getElementById('nextQuestion'))}}
+function advanceQuestion(){if(questionIndex<questions.length-1){questionIndex++;renderQuestion()}else finish()}
+function confettiBurst(){const colors=['#49d5ff','#168bff','#ffffff','#8be7ff'];for(let i=0;i<34;i++){const bit=document.createElement('i');bit.className='confetti';bit.style.left=(35+Math.random()*30)+'%';bit.style.background=colors[i%colors.length];bit.style.setProperty('--dx',(Math.random()*260-130)+'px');bit.style.setProperty('--rot',(Math.random()*720-360)+'deg');document.body.appendChild(bit);setTimeout(()=>bit.remove(),1150)}}
+function finish(){const entry={nickname:document.getElementById('nick').value.trim(),rank:document.getElementById('rank').value,answers:answersGiven,progress:'Опрос завершён',date:new Date().toLocaleString('ru-RU'),score:answersGiven.filter(x=>x&&x.correct).length+'/'+questions.length};const logs=JSON.parse(localStorage.getItem('rankup_logs')||'[]');logs.unshift(entry);localStorage.setItem('rankup_logs',JSON.stringify(logs));document.getElementById('summary').textContent=`Кандидат: ${entry.nickname}. Заявка на ранг: ${entry.rank}. Результат: ${entry.score} правильных ответов. Запись добавлена в локальный журнал.`;show('done',3)}
+function showLogs(){const logs=JSON.parse(localStorage.getItem('rankup_logs')||'[]'),list=document.getElementById('loglist');list.innerHTML='';if(!logs.length){list.innerHTML='<p class="lead">Пока нет сохранённых прохождений.</p>'}else logs.forEach((x,i)=>{const d=document.createElement('div');d.className='logrow';const left=document.createElement('div'),right=document.createElement('div'),b=document.createElement('b'),sm=document.createElement('small'),st=document.createElement('div');b.textContent=x.nickname+' → '+x.rank;sm.textContent=x.date+' • Результат: '+(x.score||'—');left.append(b,document.createElement('br'),sm);if(x.answers){x.answers.forEach((a,j)=>{const line=document.createElement('small');line.style.display='block';line.style.marginTop='5px';line.textContent=(j+1)+'. '+a.answer+' '+(a.correct?'✓':'✗');left.append(line)})}st.className='status';st.textContent=x.progress;right.append(st);d.append(left,right);list.append(d)});show('logs',0)}
 function resetForm(){document.getElementById('nick').value='';document.getElementById('rank').value='';answer='';show('welcome',0)}
 function exportLogs(){const data=localStorage.getItem('rankup_logs')||'[]',blob=new Blob([data],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='rankup-logs.json';a.click();URL.revokeObjectURL(url)}
 function clearLogs(){if(confirm('Точно удалить все логи на этом устройстве?')){localStorage.removeItem('rankup_logs');showLogs()}}
